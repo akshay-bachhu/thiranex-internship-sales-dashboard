@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales & Revenue Dashboard | Thiranex Internship</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #21262d;
+  --border: #30363d;
+  --green: #3fb950;
+  --blue: #58a6ff;
+  --orange: #f0883e;
+  --yellow: #e3b341;
+  --purple: #bc8cff;
+  --text: #e6edf3;
+  --muted: #7d8590;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+}
+
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header h1 { font-size: 16px; font-weight: 600; }
+.header p { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+
+.badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid rgba(63,185,80,.4);
+  color: var(--green);
+  background: rgba(63,185,80,.08);
+}
+
+.container { max-width: 1300px; margin: 0 auto; padding: 24px 32px; }
+
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent-color, var(--green));
+  border-radius: 10px;
+  padding: 18px 20px;
+  transition: transform .2s;
+}
+.kpi-card:hover { transform: translateY(-2px); }
+.kpi-label { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 8px; }
+.kpi-value { font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; color: var(--accent-color, var(--green)); }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+.grid-3 { display: grid; grid-template-columns: 1.8fr 1.2fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 14px; }
+.grid-1 { margin-bottom: 14px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  transition: border-color .2s;
+}
+.card:hover { border-color: #484f58; }
+
+.card-title {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+.filter-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.filter-bar label { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 5px 10px;
+  cursor: pointer;
+  outline: none;
+}
+select:focus { border-color: var(--green); }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(48,54,61,.5);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(48,54,61,.3); }
+
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 18px 32px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <h1>📊 Sales &amp; Revenue Analysis Dashboard</h1>
+    <p>Thiranex Data Analytics Internship &nbsp;·&nbsp; Task 01 &nbsp;·&nbsp; FY 2024-25</p>
+  </div>
+  <span class="badge">● FY 2024-25</span>
+</header>
+
+<div class="container">
+
+  <div class="filter-bar">
+    <label>Product</label>
+    <select id="pf" onchange="applyFilter()">
+      <option value="All">All Products</option>
+      <option>Laptop</option>
+      <option>Smartphone</option>
+      <option>Tablet</option>
+      <option>Headphones</option>
+      <option>Smartwatch</option>
+    </select>
+    <label>Region</label>
+    <select id="rf" onchange="applyFilter()">
+      <option value="All">All Regions</option>
+      <option>North</option>
+      <option>South</option>
+      <option>East</option>
+      <option>West</option>
+    </select>
+    <label>Quarter</label>
+    <select id="qf" onchange="applyFilter()">
+      <option value="All">Full Year</option>
+      <option value="Q1">Q1 (Jan–Mar)</option>
+      <option value="Q2">Q2 (Apr–Jun)</option>
+      <option value="Q3">Q3 (Jul–Sep)</option>
+      <option value="Q4">Q4 (Oct–Dec)</option>
+    </select>
+    <span id="finfo" style="margin-left:auto;font-size:11px;color:var(--green);font-family:'JetBrains Mono',monospace"></span>
+  </div>
+
+  <div class="section-label">Key Performance Indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent-color:var(--green)">
+      <div class="kpi-label">💰 Total Revenue</div>
+      <div class="kpi-value" id="kv-rev">—</div>
+      <div class="kpi-sub">FY 2024-25 · All Products</div>
+    </div>
+    <div class="kpi-card" style="--accent-color:var(--yellow)">
+      <div class="kpi-label">📈 Total Profit</div>
+      <div class="kpi-value" id="kv-profit">—</div>
+      <div class="kpi-sub">After cost of goods sold</div>
+    </div>
+    <div class="kpi-card" style="--accent-color:var(--orange)">
+      <div class="kpi-label">🎯 Profit Margin</div>
+      <div class="kpi-value" id="kv-margin">—</div>
+      <div class="kpi-sub">Blended across all products</div>
+    </div>
+    <div class="kpi-card" style="--accent-color:var(--purple)">
+      <div class="kpi-label">📦 Units Sold</div>
+      <div class="kpi-value" id="kv-units">—</div>
+      <div class="kpi-sub">All products combined</div>
+    </div>
+  </div>
+
+  <div class="section-label">Revenue Overview</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>Monthly Revenue Trend (₹ Lakhs)</div>
+      <div style="height:210px"><canvas id="cTrend"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--blue)"></span>Revenue by Product</div>
+      <div style="height:210px"><canvas id="cProd"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Revenue by Region</div>
+      <div style="height:210px"><canvas id="cRegion"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">Product Breakdown</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--orange)"></span>Monthly Revenue by Product — Stacked</div>
+      <div style="height:230px"><canvas id="cStack"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--yellow)"></span>Units Sold by Product</div>
+      <div style="height:230px"><canvas id="cUnits"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">Profit Analysis</div>
+  <div class="grid-1">
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:var(--yellow)"></span>Revenue vs Profit — Monthly (₹ Lakhs)</div>
+      <div style="height:180px"><canvas id="cProfit"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">Product Performance Summary</div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Product</th>
+            <th>Revenue (₹ Cr)</th>
+            <th>Profit (₹ Cr)</th>
+            <th>Margin %</th>
+            <th>Units Sold</th>
+            <th>Avg Price (₹)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>Thiranex Data Analytics Internship &nbsp;·&nbsp; Task 01 — Sales &amp; Revenue Analysis Dashboard &nbsp;·&nbsp; FY 2024-25</footer>
+
+<script>
+const MONTHS   = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const PRODUCTS = ['Laptop','Smartphone','Tablet','Headphones','Smartwatch'];
+const REGIONS  = ['North','South','East','West'];
+const COLORS   = ['#3fb950','#58a6ff','#e3b341','#bc8cff','#f0883e'];
+const QUARTERS = { Q1:[0,1,2], Q2:[3,4,5], Q3:[6,7,8], Q4:[9,10,11] };
+
+const DATA = {
+  Jan:{ Laptop:30690451, Smartphone:22149451, Tablet:14942158, Headphones:9055547,  Smartwatch:11560979 },
+  Feb:{ Laptop:31611866, Smartphone:26659713, Tablet:16780899, Headphones:9579457,  Smartwatch:13376597 },
+  Mar:{ Laptop:41462562, Smartphone:29307360, Tablet:20906624, Headphones:11365482, Smartwatch:15299245 },
+  Apr:{ Laptop:44308148, Smartphone:36678714, Tablet:22178171, Headphones:13521888, Smartwatch:16057666 },
+  May:{ Laptop:47923024, Smartphone:41015523, Tablet:25539422, Headphones:14503244, Smartwatch:19163906 },
+  Jun:{ Laptop:54528148, Smartphone:41175652, Tablet:26326139, Headphones:13743896, Smartwatch:19880911 },
+  Jul:{ Laptop:47875511, Smartphone:39909754, Tablet:24321526, Headphones:15645314, Smartwatch:17659658 },
+  Aug:{ Laptop:48174902, Smartphone:35741804, Tablet:23322803, Headphones:13514936, Smartwatch:16653427 },
+  Sep:{ Laptop:39936660, Smartphone:34550159, Tablet:19175610, Headphones:12419848, Smartwatch:16038733 },
+  Oct:{ Laptop:33799671, Smartphone:26098054, Tablet:16940934, Headphones:10153203, Smartwatch:12114213 },
+  Nov:{ Laptop:29038646, Smartphone:23911724, Tablet:14416700, Headphones:8606187,  Smartwatch:10560432 },
+  Dec:{ Laptop:29715393, Smartphone:22822621, Tablet:13674333, Headphones:8064108,  Smartwatch:10675053 }
+};
+
+const PROFIT_RATIO = { Laptop:0.374, Smartphone:0.370, Tablet:0.375, Headphones:0.377, Smartwatch:0.373 };
+const UNIT_PRICE   = { Laptop:66400, Smartphone:49800, Tablet:33200, Headphones:12450, Smartwatch:20750 };
+const REGION_SPLIT = { North:0.2506, South:0.2491, East:0.2511, West:0.2492 };
+
+const toCr    = v => '₹' + (v/1e7).toFixed(2) + ' Cr';
+const toLakh  = v => parseFloat((v/1e5).toFixed(1));
+const toINR   = v => v.toLocaleString('en-IN');
+
+Chart.defaults.color       = '#7d8590';
+Chart.defaults.borderColor = '#30363d';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size   = 10;
+
+let ch = {};
+
+function destroyAll() {
+  Object.values(ch).forEach(c => c && c.destroy());
+  ch = {};
+}
+
+function buildDashboard(pf = 'All', rf = 'All', qf = 'All') {
+  destroyAll();
+
+  const months = qf === 'All' ? MONTHS : QUARTERS[qf].map(i => MONTHS[i]);
+
+  const monthlyRev = months.map(m =>
+    PRODUCTS.reduce((s, p) => (pf !== 'All' && p !== pf) ? s : s + DATA[m][p], 0)
+  );
+
+  const totalRev    = monthlyRev.reduce((a, b) => a + b, 0);
+  const totalProfit = totalRev * (pf === 'All' ? 0.374 : PROFIT_RATIO[pf]);
+  const totalUnits  = PRODUCTS.reduce((s, p) => {
+    if (pf !== 'All' && p !== pf) return s;
+    return s + Math.round(months.reduce((r, m) => r + DATA[m][p], 0) / UNIT_PRICE[p]);
+  }, 0);
+
+  document.getElementById('kv-rev').textContent    = toCr(totalRev);
+  document.getElementById('kv-profit').textContent = toCr(totalProfit);
+  document.getElementById('kv-margin').textContent = (totalProfit / totalRev * 100).toFixed(1) + '%';
+  document.getElementById('kv-units').textContent  = toINR(totalUnits);
+
+  ch.trend = new Chart(document.getElementById('cTrend'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Revenue',
+        data: monthlyRev.map(toLakh),
+        borderColor: '#3fb950',
+        backgroundColor: 'rgba(63,185,80,0.08)',
+        borderWidth: 2,
+        pointBackgroundColor: '#3fb950',
+        pointBorderColor: '#0d1117',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ' ₹' + c.raw + 'L' } }
+      },
+      scales: {
+        x: { grid: { color: '#21262d' } },
+        y: { grid: { color: '#21262d' }, ticks: { callback: v => '₹' + v + 'L' } }
+      }
+    }
+  });
+
+  const prodRevs = PRODUCTS.map(p => months.reduce((s, m) => s + DATA[m][p], 0));
+
+  ch.prod = new Chart(document.getElementById('cProd'), {
+    type: 'bar',
+    data: {
+      labels: PRODUCTS,
+      datasets: [{
+        data: prodRevs.map(v => (v/1e7).toFixed(2)),
+        backgroundColor: COLORS,
+        borderRadius: 5,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ' ₹' + c.raw + ' Cr' } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#21262d' }, ticks: { callback: v => '₹' + v + 'Cr' } }
+      }
+    }
+  });
+
+  ch.region = new Chart(document.getElementById('cRegion'), {
+    type: 'doughnut',
+    data: {
+      labels: REGIONS,
+      datasets: [{
+        data: REGIONS.map(r => (totalRev * REGION_SPLIT[r] / 1e7).toFixed(2)),
+        backgroundColor: COLORS,
+        borderColor: '#161b22',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 8, boxWidth: 8 } },
+        tooltip: { callbacks: { label: c => ' ₹' + c.raw + ' Cr' } }
+      }
+    }
+  });
+
+  ch.stack = new Chart(document.getElementById('cStack'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: PRODUCTS.map((p, i) => ({
+        label: p,
+        data: months.map(m => toLakh(DATA[m][p])),
+        backgroundColor: COLORS[i],
+        borderColor: '#161b22',
+        borderWidth: 0.5
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { padding: 10, boxWidth: 9 } },
+        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ₹' + c.raw + 'L' } }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grid: { color: '#21262d' }, ticks: { callback: v => '₹' + v + 'L' } }
+      }
+    }
+  });
+
+  const unitVals = PRODUCTS.map(p => Math.round(months.reduce((s, m) => s + DATA[m][p], 0) / UNIT_PRICE[p]));
+  const si = [...unitVals.keys()].sort((a, b) => unitVals[a] - unitVals[b]);
+
+  ch.units = new Chart(document.getElementById('cUnits'), {
+    type: 'bar',
+    data: {
+      labels: si.map(i => PRODUCTS[i]),
+      datasets: [{
+        data: si.map(i => unitVals[i]),
+        backgroundColor: si.map(i => COLORS[i]),
+        borderRadius: 5,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ' ' + toINR(c.raw) + ' units' } }
+      },
+      scales: {
+        x: { grid: { color: '#21262d' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  ch.profit = new Chart(document.getElementById('cProfit'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        {
+          label: 'Revenue',
+          type: 'bar',
+          data: monthlyRev.map(toLakh),
+          backgroundColor: 'rgba(63,185,80,0.2)',
+          borderColor: '#3fb950',
+          borderWidth: 1.5,
+          borderRadius: 4,
+          order: 2
+        },
+        {
+          label: 'Profit',
+          type: 'line',
+          data: monthlyRev.map(v => toLakh(v * 0.374)),
+          borderColor: '#e3b341',
+          backgroundColor: 'rgba(227,179,65,0.08)',
+          borderWidth: 2,
+          pointBackgroundColor: '#e3b341',
+          pointRadius: 4,
+          fill: true,
+          tension: 0.4,
+          order: 1
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { padding: 12, boxWidth: 9 } },
+        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ₹' + c.raw + 'L' } }
+      },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: '#21262d' }, ticks: { callback: v => '₹' + v + 'L' } }
+      }
+    }
+  });
+
+  const ranks = ['🥇','🥈','🥉','4th','5th'];
+
+  const tableData = PRODUCTS.map(p => {
+    const rev    = months.reduce((s, m) => s + DATA[m][p], 0);
+    const profit = rev * PROFIT_RATIO[p];
+    const margin = (profit / rev * 100).toFixed(1);
+    const units  = Math.round(rev / UNIT_PRICE[p]);
+    return { p, rev, profit, margin, units };
+  }).sort((a, b) => b.rev - a.rev);
+
+  function statusBadge(margin) {
+    if (margin > 37) return { label: 'TOP',  color: '#3fb950', bg: 'rgba(63,185,80,.12)'  };
+    if (margin > 35) return { label: 'GOOD', color: '#e3b341', bg: 'rgba(227,179,65,.12)' };
+    return              { label: 'AVG',  color: '#f0883e', bg: 'rgba(240,136,62,.12)'  };
+  }
+
+  document.getElementById('tBody').innerHTML = tableData.map((r, i) => {
+    const s = statusBadge(parseFloat(r.margin));
+    const c = COLORS[PRODUCTS.indexOf(r.p)];
+    return `<tr>
+      <td>${ranks[i]}</td>
+      <td style="font-weight:600;color:${c}">${r.p}</td>
+      <td style="color:var(--green)">${(r.rev/1e7).toFixed(2)}</td>
+      <td style="color:var(--yellow)">${(r.profit/1e7).toFixed(2)}</td>
+      <td><span class="pill" style="color:${s.color};background:${s.bg};border-color:${s.color}44">${r.margin}%</span></td>
+      <td>${toINR(r.units)}</td>
+      <td>₹${toINR(UNIT_PRICE[r.p])}</td>
+      <td><span class="pill" style="color:${s.color};background:${s.bg};border-color:${s.color}44">${s.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function applyFilter() {
+  const p = document.getElementById('pf').value;
+  const r = document.getElementById('rf').value;
+  const q = document.getElementById('qf').value;
+  const active = [p, r, q].filter(v => v !== 'All');
+  document.getElementById('finfo').textContent = active.length ? 'Showing: ' + active.join(' · ') : '';
+  buildDashboard(p, r, q);
+}
+
+buildDashboard();
+</script>
+</body>
+</html>
